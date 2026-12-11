@@ -47,7 +47,7 @@ export default function Resumen(){
       <section className="doc-sec"><h2>Facturación de los últimos 12 meses</h2><div className="doc-meses"><Tabla arr={a.meses.slice(0, mitad)} /><Tabla arr={a.meses.slice(mitad)} /></div></section>
       <section className="doc-sec"><h2>Próximos vencimientos</h2>
         {pend.length || prox.length ? <table className="doc-table"><thead><tr><th>Fecha</th><th>Concepto</th><th className="r">Estado</th></tr></thead><tbody>
-          {[...pend, ...prox].map(v => <tr key={v.key}><td className="num">{fmtFecha(v.fecha)}</td><td>{TIPOS[v.tipo].label}</td><td className="r">{v.fecha < t ? <span style={{color: 'var(--bad)'}}>Vencido</span> : relDia(v.fecha)}</td></tr>)}</tbody></table>
+          {[...pend, ...prox].map(v => <tr key={v.key}><td className="num">{fmtFecha(v.fecha)}</td><td>{TIPOS[v.tipo].label}{v.detalle && ` (${v.detalle})`}</td><td className="r">{v.fecha < t ? <span style={{color: 'var(--bad)'}}>Vencido</span> : relDia(v.fecha)}</td></tr>)}</tbody></table>
           : <p className="muted">No hay vencimientos en los próximos 60 días.</p>}
       </section>
       <footer className="doc-foot">

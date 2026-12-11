@@ -5,7 +5,7 @@ import {Icon, Avatar, CatBadge, Bar, Pct, Empty, Opts, ModalForm, useUI, useForm
 import {BadgeEstado, MensajeEstado, BloqueRecat, notaNivel, VencRow, TarjetaTrabajos, useWhatsApp, useTrabajo, NoEncontrado} from '../components/comunes.jsx';
 import {TarjetaClaves} from './Claves.jsx';
 import {CATS, PROVINCIAS, fmtARS, fmtNum, parseMonto, fmtCuit, validarCuit, normal, hoy, ymOf, addYM, addDays, ymLabel, fmtFecha, telWa, uid, plural} from '../lib/utils.js';
-import {ordenar, mensuales, esEventual, getCliente, analizar, ESTADOS, vencidos, vencRango, activoEn, pagoDe, trabajosDe, sumaMontos} from '../lib/negocio.js';
+import {iibbTexto, iibbFrecuencia, IIBB_FRECUENCIAS, ordenar, mensuales, esEventual, getCliente, analizar, ESTADOS, vencidos, vencRango, activoEn, pagoDe, trabajosDe, sumaMontos} from '../lib/negocio.js';
 
 /* ---------- Lista ---------- */
 export function Clientes(){
@@ -106,7 +106,7 @@ export function Ficha(){
           <dt>Actividad</dt><dd>{c.actividad === 'bienes' ? 'Venta de bienes' : 'Servicios'}{c.rubro && ' · ' + c.rubro}</dd>
           <dt>Categoría</dt><dd><CatBadge cat={c.categoria} /></dd>
           <dt>Provincia</dt><dd>{c.provincia || '—'}</dd>
-          <dt>Ingresos Brutos</dt><dd>{c.iibbDia ? `Vence el día ${c.iibbDia} de cada mes` : <span className="faint">Sin vencimiento cargado</span>}</dd>
+          <dt>Ingresos Brutos</dt><dd>{c.iibbDia ? iibbTexto(c) : <span className="faint">Sin vencimiento cargado</span>}</dd>
           <dt>WhatsApp</dt><dd>{waLink}</dd>
           <dt>Mail</dt><dd>{mail}</dd>
           <dt>Honorario mensual</dt><dd className="num">{fmtARS(c.honorario)}</dd>
@@ -154,7 +154,7 @@ function FormCliente({c, tipoInicial, close}){
     const hon = evt || f.honorario.value.trim() === '' ? 0 : parseMonto(f.honorario.value); if (isNaN(hon) || hon < 0) e.honorario = 1;
     setErr(e); setCuitVisto(true);
     if (Object.keys(e).length) return;
-    const datos = {tipo, nombre: f.nombre.value.trim(), cuit: fmtCuit(cuit), rubro: f.rubro.value.trim(), actividad: evt ? (base.actividad || 'servicios') : f.actividad.value, categoria: evt ? (base.categoria || 'A') : f.categoria.value, provincia: f.provincia.value, iibbDia: dia ? +dia : '', whatsapp: f.whatsapp.value.trim(), email, honorario: hon, notas: f.notas.value.trim()};
+    const datos = {tipo, nombre: f.nombre.value.trim(), cuit: fmtCuit(cuit), rubro: f.rubro.value.trim(), actividad: evt ? (base.actividad || 'servicios') : f.actividad.value, categoria: evt ? (base.categoria || 'A') : f.categoria.value, provincia: f.provincia.value, iibbDia: dia ? +dia : '', iibbFrecuencia: evt ? iibbFrecuencia(base) : f.iibbFrecuencia.value, whatsapp: f.whatsapp.value.trim(), email, honorario: hon, notas: f.notas.value.trim()};
     const dup = D.clientes.find(x => x.cuit.replace(/\D/g, '') === cuit.replace(/\D/g, '') && x.id !== base.id);
     if (dup && !await confirmar(<>Ya hay un cliente con ese CUIT (<b>{dup.nombre}</b>). ¿Querés guardarlo igual?</>, {ok: 'Guardar igual', titulo: 'CUIT repetido'})) return;
     if (nuevo){
@@ -179,6 +179,7 @@ function FormCliente({c, tipoInicial, close}){
       {!evt && <label className="field"><span>Categoría actual de monotributo</span><select name="categoria" defaultValue={base.categoria}><Opts items={CATS.map(k => [k, 'Categoría ' + k])} /></select></label>}
       <label className="field"><span>Provincia</span><select name="provincia" defaultValue={base.provincia}><Opts items={PROVINCIAS} /></select></label>
       {!evt && <label className={fld('iibbDia')}><span>Día de vencimiento de Ingresos Brutos</span><input name="iibbDia" type="number" min="1" max="31" defaultValue={base.iibbDia} placeholder="Ej.: 15" /><em className="err">Tiene que ser un día entre 1 y 31.</em><small>Depende de la provincia. Dejalo vacío si no corresponde.</small></label>}
+      {!evt && <label className="field"><span>Frecuencia de Ingresos Brutos</span><select name="iibbFrecuencia" defaultValue={iibbFrecuencia(base)}><Opts items={IIBB_FRECUENCIAS} /></select><small>En la bimestral se paga el bimestre de los dos meses anteriores.</small></label>}
       <label className="field"><span>WhatsApp</span><input name="whatsapp" type="tel" defaultValue={base.whatsapp} placeholder="Ej.: 11 5555-1234" /><small>Con código de área, sin 0 ni 15.</small></label>
       <label className={fld('email')}><span>Mail</span><input name="email" type="email" defaultValue={base.email} placeholder="nombre@mail.com" /><em className="err">Revisá el mail.</em></label>
       {!evt && <label className={fld('honorario')}><span>Honorario mensual</span><div className="input-money"><input name="honorario" inputMode="decimal" defaultValue={fmtNum(base.honorario)} placeholder="0,00" onBlur={e => { const n = parseMonto(e.target.value); if (!isNaN(n)) e.target.value = fmtNum(n); }} /></div><em className="err">Ingresá un monto válido.</em></label>}

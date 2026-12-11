@@ -62,7 +62,7 @@ export function VencRow({v, conCliente = true}){
   return <div className={`venc ${v.hecho ? 'is-done' : ''} ${late ? 'is-late' : ''}`}>
     <button className="check" onClick={toggle} title={lbl} aria-label={lbl}><Icon n="check" /></button>
     <div className="venc-body">
-      <div className="venc-title"><span className={`dot ${t.cls}`} />{t.label}{conCliente && <> <span className="muted">·</span> <Link to={`/clientes/${v.c.id}`}>{v.c.nombre}</Link></>}</div>
+      <div className="venc-title"><span className={`dot ${t.cls}`} />{t.label}{v.detalle && <span className="muted"> ({v.detalle})</span>}{conCliente && <> <span className="muted">·</span> <Link to={`/clientes/${v.c.id}`}>{v.c.nombre}</Link></>}</div>
       <div className="venc-meta">{cap(DIAS_CORTO[v.fecha.getDay()])} {fmtFecha(v.fecha)}{v.movido && <> · <span title={`El ${fmtFecha(v.orig)} cae ${DIAS[v.orig.getDay()]}`}>pasa al día hábil siguiente (el {v.orig.getDate()} es {DIAS[v.orig.getDay()]})</span></>}{v.hecho && ` · hecho el ${fmtFecha(v.hecho)}`}</div>
     </div>
     {v.hecho ? <span className="badge ok">Hecho</span> : late ? <span className="badge bad">Vencido</span> : <span className={`badge ${sameDay(v.fecha, hoy()) ? 'warn' : ''}`}>{relDia(v.fecha)}</span>}

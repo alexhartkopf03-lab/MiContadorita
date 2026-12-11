@@ -99,17 +99,35 @@ export const TIPOS = {
   iibb: {label: 'Ingresos Brutos', short: 'IIBB', cls: 't-iibb'},
   recat: {label: 'Recategorización semestral', short: 'Recategorización', cls: 't-recat'},
 };
+/* Ingresos Brutos: bimestral (por defecto) o mensual. En la bimestral se paga el bimestre anterior:
+   ene-feb vence en marzo, mar-abr en mayo, may-jun en julio, jul-ago en septiembre, sep-oct en noviembre y nov-dic en enero. */
+export const IIBB_FRECUENCIAS = [
+  ['bimestral', 'Bimestral (vence en enero, marzo, mayo, julio, septiembre y noviembre)'],
+  ['mensual', 'Mensual (vence todos los meses)'],
+];
+export const iibbFrecuencia = c => c.iibbFrecuencia === 'mensual' ? 'mensual' : 'bimestral';
+export function iibbTexto(c){
+  if (iibbFrecuencia(c) === 'mensual') return `Mensual: vence el día ${c.iibbDia} de cada mes`;
+  return `Bimestral: vence el día ${c.iibbDia} de enero, marzo, mayo, julio, septiembre y noviembre`;
+}
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+// Devuelve el bimestre que se paga en ese mes (m: 0 = enero), '' si es mensual, o null si ese mes no vence.
+function bimestreIIBB(c, m){
+  if (iibbFrecuencia(c) === 'mensual') return '';
+  if (m % 2 === 1) return null;
+  return `bimestre ${MESES_CORTOS[(m + 10) % 12]}-${MESES_CORTOS[(m + 11) % 12]}`;
+}
 export function vencMes(D, ym){
   const [y, m] = ym.split('-').map(Number); const dim = new Date(y, m, 0).getDate(); const out = [];
   for (const c of D.clientes){
     if (esEventual(c) || ym < altaYM(c)) continue;
-    const add = (tipo, dia) => {
+    const add = (tipo, dia, detalle = '') => {
       const orig = new Date(y, m - 1, Math.min(Math.max(1, dia), dim));
       const f = habil(orig); const hk = `${tipo}|${ym}`;
-      out.push({key: `${c.id}|${hk}`, hk, tipo, c, ym, fecha: f, orig, movido: !sameDay(f, orig), hecho: (c.hechos || {})[hk] || null});
+      out.push({key: `${c.id}|${hk}`, hk, tipo, c, ym, detalle, fecha: f, orig, movido: !sameDay(f, orig), hecho: (c.hechos || {})[hk] || null});
     };
     add('mono', 20);
-    if (c.iibbDia) add('iibb', +c.iibbDia);
+    if (c.iibbDia){ const bim = bimestreIIBB(c, m - 1); if (bim !== null) add('iibb', +c.iibbDia, bim); }
     if (m === 2 || m === 8) add('recat', +D.config.diaRecat || 5);
   }
   return out;

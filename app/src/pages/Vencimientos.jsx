@@ -17,7 +17,7 @@ export default function Vencimientos(){
     <div className="page-head"><div><h1>Vencimientos</h1><p>Se generan solos para cada cliente mensual. Si caen en fin de semana, pasan al día hábil siguiente.</p></div>
       <div className="seg" role="tablist"><button className={UI.view === 'lista' ? 'on' : ''} onClick={() => { UI.view = 'lista'; re(); }}><Icon n="list" sm /> Lista</button><button className={UI.view === 'cal' ? 'on' : ''} onClick={() => { UI.view = 'cal'; re(); }}><Icon n="grid" sm /> Calendario</button></div></div>
     {UI.view === 'lista' ? <Lista re={re} /> : <Calendario re={re} />}
-    <div className="mt20 legend"><span><i className="dot t-mono" /> Pago del monotributo (día 20)</span><span><i className="dot t-iibb" /> Ingresos Brutos</span><span><i className="dot t-recat" /> Recategorización (5 de febrero y 5 de agosto)</span></div>
+    <div className="mt20 legend"><span><i className="dot t-mono" /> Pago del monotributo (día 20)</span><span><i className="dot t-iibb" /> Ingresos Brutos (bimestral o mensual, según el cliente)</span><span><i className="dot t-recat" /> Recategorización (5 de febrero y 5 de agosto)</span></div>
     <p className="small faint mt8">Los feriados no se tienen en cuenta: revisá el calendario oficial cuando un vencimiento caiga cerca de uno.</p>
   </>;
 }
@@ -65,7 +65,7 @@ function Calendario({re}){
     const we = date.getDay() === 0 || date.getDay() === 6;
     cells.push(<button key={k} className={`cal-day ${we ? 'we' : ''} ${sameDay(date, t) ? 'today' : ''} ${UI.calDay === k ? 'sel' : ''}`} onClick={() => { UI.calDay = k; re(); }} aria-label={`${d} de ${MESES[m - 1]}: ${its.length} vencimientos`}>
       <span className="n">{d}</span>
-      {its.slice(0, 3).map(v => <span key={v.key} className={`chip ${TIPOS[v.tipo].cls} ${v.hecho ? 'done' : ''} ${!v.hecho && v.fecha < t ? 'late' : ''}`} title={`${TIPOS[v.tipo].label} · ${v.c.nombre}`}>{TIPOS[v.tipo].short} · {primerNombre(v.c.nombre)}</span>)}
+      {its.slice(0, 3).map(v => <span key={v.key} className={`chip ${TIPOS[v.tipo].cls} ${v.hecho ? 'done' : ''} ${!v.hecho && v.fecha < t ? 'late' : ''}`} title={`${TIPOS[v.tipo].label}${v.detalle ? ` (${v.detalle})` : ''} · ${v.c.nombre}`}>{TIPOS[v.tipo].short} · {primerNombre(v.c.nombre)}</span>)}
       {its.length > 3 && <span className="more">+{its.length - 3} más</span>}
       <span className="dots">{its.slice(0, 6).map(v => <span key={v.key} className={`dot ${TIPOS[v.tipo].cls}`} style={v.hecho ? {opacity: .35} : undefined} />)}</span>
     </button>);
