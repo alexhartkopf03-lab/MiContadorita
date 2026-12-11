@@ -241,6 +241,18 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 
 .recat{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--surface-2)}
 .recat .stat-v{font-size:20px;margin-top:6px}
+.clave-cell{display:flex;align-items:center;gap:6px;min-width:0}
+.clave-txt{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:14.5px;letter-spacing:.04em;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-width:120px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clave-txt.ant{color:var(--muted)}
+.clave-meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+.vault{max-width:460px;margin:0 auto;text-align:center}
+.vault .vault-ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;margin:0 auto 16px;background:color-mix(in srgb,var(--sec,#c0397a) 13%,#fff);color:var(--sec,#c0397a)}
+.vault .vault-ic svg{width:30px;height:30px}
+.vault form{text-align:left}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:46px}
+.pass-wrap button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);width:38px;height:36px;border-radius:8px;cursor:pointer;display:grid;place-items:center}
+.pass-wrap button:hover{background:var(--surface-2);color:var(--text)}
 dl.datos{display:grid;grid-template-columns:150px 1fr;gap:10px 16px;margin:0;font-size:14.5px}
 dl.datos dt{color:var(--muted)}
 dl.datos dd{margin:0;word-break:break-word}
@@ -398,6 +410,7 @@ dl.datos dd{margin:0;word-break:break-word}
   <div class="brand"><div class="brand-logo">MC</div><div class="brand-name">Mi Contadorita</div></div>
   <div class="spacer"></div>
   <a class="tb" href="#resumen" data-r="resumen" title="Resumen para el cliente" aria-label="Resumen para el cliente"></a>
+  <a class="tb" href="#claves" data-r="claves" title="Claves de ARCA" aria-label="Claves de ARCA"></a>
   <a class="tb" href="#config" data-r="config" title="Configuración" aria-label="Configuración"></a>
 </header>
 
@@ -511,6 +524,11 @@ const ICONS = {
   arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14.5 8.5l2.5 2.5"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   database:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 };
 const HUES = [168, 222, 262, 200, 28, 336, 140, 8, 288, 190, 46];
@@ -538,7 +556,7 @@ function defaultConfig(){
     },
   };
 }
-function estadoVacio(){ return {version:1, config:defaultConfig(), clientes:[], facturacion:{}, hechos:{}, pagos:{}}; }
+function estadoVacio(){ return {version:1, config:defaultConfig(), clientes:[], facturacion:{}, hechos:{}, pagos:{}, boveda:null}; }
 function normalizar(d){
   const base = estadoVacio();
   const out = Object.assign(base, d || {});
@@ -552,6 +570,7 @@ function normalizar(d){
   if (out.config.topesEjemplo){ out.config.topes = defaultConfig().topes; out.config.topesEjemplo = false; out.config.topesVigencia = TOPES_VIGENCIA; }
   out.clientes = Array.isArray(out.clientes) ? out.clientes : [];
   out.facturacion = out.facturacion || {}; out.hechos = out.hechos || {}; out.pagos = out.pagos || {};
+  out.boveda = (d && d.boveda && d.boveda.salt && d.boveda.ct) ? d.boveda : null;
   return out;
 }
 function cargar(){
@@ -937,6 +956,7 @@ function pageFicha(id){
         <dt>Mail</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="faint">Sin cargar</span>'}</dd>
         <dt>Honorario mensual</dt><dd class="num">${fmtARS(c.honorario)}</dd>
       </dl></div></div>
+      ${tarjetaClaveFicha(c)}
       <div class="card"><div class="card-head"><h2>Notas</h2></div><div class="card-body">${c.notas ? `<p style="white-space:pre-wrap">${esc(c.notas)}</p>` : '<p class="faint">Sin notas.</p>'}</div></div>
       <div class="row"><button class="btn danger" data-act="delete-client" data-id="${c.id}">${icon('trash')} Eliminar cliente</button></div>
     </div>
@@ -1006,6 +1026,7 @@ async function eliminarCliente(id){
   borrarClientes([id]); guardar(); toast('Cliente eliminado'); location.hash = '#clientes';
 }
 function borrarClientes(ids){
+  if (BOV){ let cambio = false; for (const id of ids) if (BOV.data[id]){ delete BOV.data[id]; cambio = true; } if (cambio) guardarBoveda(); }
   const set = new Set(ids);
   S.clientes = S.clientes.filter(c => !set.has(c.id));
   for (const id of ids) delete S.facturacion[id];
@@ -1274,7 +1295,7 @@ function pageConfig(){
       <div class="row"><button class="btn primary">${icon('check')} Guardar mensajes</button><button type="button" class="btn ghost" data-act="plantillas-default">Restaurar los originales</button></div>
     </form></div></div>
 
-  <div class="card"><div class="card-head"><div><h2>Respaldo de datos</h2><p class="small muted">Los datos se guardan solo en este navegador. Exportá un respaldo seguido y guardalo en un lugar seguro (por ejemplo, Google Drive).</p></div></div><div class="card-body">
+  <div class="card"><div class="card-head"><div><h2>Respaldo de datos</h2><p class="small muted">Los datos se guardan solo en este navegador. Exportá un respaldo seguido y guardalo en un lugar seguro (por ejemplo, Google Drive). Las claves de ARCA viajan cifradas dentro del respaldo: para verlas hace falta tu contraseña maestra.</p></div></div><div class="card-body">
     <div class="row"><button class="btn primary" data-act="export">${icon('download')} Exportar respaldo</button><button class="btn" data-act="import">${icon('upload')} Importar respaldo</button></div>
     ${S.ultimoRespaldo ? `<p class="small muted mt12">Último respaldo exportado: ${fmtFecha(S.ultimoRespaldo)}</p>` : `<p class="small muted mt12">Todavía no exportaste ningún respaldo.</p>`}
   </div></div>
@@ -1293,6 +1314,194 @@ function previewPlantillas(){
 }
 
 /* =========================================================
+   Claves de ARCA (cifradas con una contraseña maestra)
+   Se guardan cifradas con AES-GCM; la llave sale de la contraseña con PBKDF2.
+   Por cliente se conservan las 2 últimas claves: [actual, anterior].
+   ========================================================= */
+let BOV = null;            // {key, data:{clienteId:[{clave, fecha}]}} mientras está desbloqueada
+let bovTimer = null;
+const BOV_MINUTOS = 10;
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = buf => { let s = ''; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const cryptoOk = () => !!(window.crypto && crypto.subtle);
+async function derivarLlave(pass, salt, iter){
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function cifrar(key, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(JSON.stringify(obj)));
+  return {iv: b64(iv), ct: b64(ct)};
+}
+async function descifrar(key, b){
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv: unb64(b.iv)}, key, unb64(b.ct));
+  return JSON.parse(td.decode(pt));
+}
+async function crearBoveda(pass, data = {}){
+  const salt = crypto.getRandomValues(new Uint8Array(16)); const iter = 310000;
+  const key = await derivarLlave(pass, salt, iter);
+  S.boveda = {v:1, salt: b64(salt), iter, ...(await cifrar(key, data))};
+  BOV = {key, data}; guardar(); tocarBoveda();
+}
+async function abrirBoveda(pass){
+  const b = S.boveda; const key = await derivarLlave(pass, unb64(b.salt), b.iter);
+  let data; try { data = await descifrar(key, b); } catch { return false; }
+  BOV = {key, data};
+  const ids = new Set(S.clientes.map(c => c.id)); let huerfanos = false;
+  for (const id of Object.keys(data)) if (!ids.has(id)){ delete data[id]; huerfanos = true; }
+  if (huerfanos) await guardarBoveda();
+  tocarBoveda(); return true;
+}
+async function guardarBoveda(){ if (!BOV) return; Object.assign(S.boveda, await cifrar(BOV.key, BOV.data)); guardar(); }
+function bloquearBoveda(rerender = true){
+  BOV = null; clearTimeout(bovTimer);
+  if (rerender){ const {p} = ruta(); if (p === 'claves' || p === 'clientes') render(); }
+}
+function tocarBoveda(){
+  clearTimeout(bovTimer);
+  bovTimer = setTimeout(() => { if (BOV){ closeModalSilencioso(); bloquearBoveda(); toast('Las claves se bloquearon por inactividad', 'lock'); } }, BOV_MINUTOS * 60000);
+}
+const clavesDe = id => (BOV && BOV.data[id]) || [];
+const MASK = '••••••••';
+
+function celdaClave(c, i){
+  const k = clavesDe(c.id)[i];
+  if (!k) return i === 0 ? '<span class="faint">Sin cargar</span>' : '<span class="faint">—</span>';
+  return `<div><div class="clave-cell"><span class="clave-txt ${i ? 'ant' : ''}" data-clave="${c.id}|${i}">${MASK}</span>
+    <button class="btn ghost sm icon" data-act="ver-clave" data-id="${c.id}" data-i="${i}" title="Mostrar" aria-label="Mostrar clave">${icon('eye','sm')}</button>
+    <button class="btn ghost sm icon" data-act="copiar-clave" data-id="${c.id}" data-i="${i}" title="Copiar" aria-label="Copiar clave">${icon('copy','sm')}</button></div>
+    <div class="clave-meta">${i === 0 ? 'Vigente desde' : 'Usada hasta'} el ${fmtFecha(i === 0 ? k.fecha : (clavesDe(c.id)[0] || {}).fecha || k.fecha)}</div></div>`;
+}
+function passInput(name, placeholder = '', auto = 'off'){
+  return `<div class="pass-wrap"><input type="password" name="${name}" placeholder="${esc(placeholder)}" autocomplete="${auto}" spellcheck="false" autocapitalize="off"><button type="button" data-act="toggle-pass" aria-label="Mostrar u ocultar" title="Mostrar u ocultar">${icon('eye','sm')}</button></div>`;
+}
+function tarjetaClaveFicha(c){
+  let body;
+  if (!cryptoOk()) body = '<p class="faint">Este navegador no permite guardar claves cifradas.</p>';
+  else if (!S.boveda) body = `<p class="muted small">Guardá las claves fiscales de tus clientes de forma cifrada.</p><a class="btn sm mt12" href="#claves">${icon('key','sm')} Configurar claves</a>`;
+  else if (!BOV) body = `<p class="muted small">Las claves están bloqueadas.</p><a class="btn sm mt12" href="#claves">${icon('unlock','sm')} Desbloquear</a>`;
+  else body = `<div class="small muted" style="margin-bottom:6px">CUIT <b class="num" style="color:var(--text)">${esc(c.cuit)}</b> <button class="btn ghost sm icon" data-act="copiar-cuit" data-id="${c.id}" title="Copiar CUIT" aria-label="Copiar CUIT">${icon('copy','sm')}</button></div>
+    <div class="stat-l">Clave actual</div>${celdaClave(c, 0)}
+    ${clavesDe(c.id)[1] ? `<div class="stat-l mt12">Clave anterior</div>${celdaClave(c, 1)}` : ''}
+    <div class="row mt16"><button class="btn sm primary" data-act="nueva-clave" data-id="${c.id}">${icon('key','sm')} ${clavesDe(c.id).length ? 'Cambiar clave' : 'Cargar clave'}</button></div>`;
+  return `<div class="card" style="--hc:#c0397a"><div class="card-head"><h2>Clave fiscal de ARCA</h2>${BOV ? `<button class="btn ghost sm" data-act="bloquear">${icon('lock','sm')} Bloquear</button>` : ''}</div><div class="card-body">${body}</div></div>`;
+}
+
+function pageClaves(){
+  const head = `<div class="page-head"><div><h1>Claves de ARCA</h1><p>La clave fiscal de cada cliente. Se guardan siempre las 2 últimas: la actual y la anterior.</p></div>
+    ${BOV ? `<button class="btn" data-act="bloquear">${icon('lock')} Bloquear</button>` : ''}</div>`;
+  if (!cryptoOk()) return head + `<div class="note bad">${icon('alert')}<div>Este navegador no permite cifrar datos, así que no se pueden guardar claves. Probá con Chrome, Edge o Firefox actualizados.</div></div>`;
+  if (!S.boveda) return head + `<div class="card card-pad"><div class="vault">
+      <div class="vault-ic">${icon('key')}</div><h2>Creá tu contraseña maestra</h2>
+      <p class="muted mt8">Las claves de tus clientes se guardan <b>cifradas</b>. Para verlas vas a tener que ingresar esta contraseña, y se vuelven a bloquear solas después de ${BOV_MINUTOS} minutos sin uso.</p>
+      <form data-aform="crear" class="stack mt20" style="gap:14px" novalidate>
+        <label class="field"><span>Contraseña maestra</span>${passInput('p1', 'Al menos 8 caracteres', 'new-password')}</label>
+        <label class="field"><span>Repetila</span>${passInput('p2', '', 'new-password')}</label>
+        <div class="note warn" style="text-align:left">${icon('alert')}<div><b>No la olvides:</b> si la perdés no hay forma de recuperar las claves guardadas (sí podés volver a cargarlas).</div></div>
+        <button class="btn primary" type="submit">${icon('check')} Crear contraseña</button>
+      </form></div></div>`;
+  if (!BOV) return head + `<div class="card card-pad"><div class="vault">
+      <div class="vault-ic">${icon('lock')}</div><h2>Las claves están bloqueadas</h2>
+      <p class="muted mt8">Ingresá tu contraseña maestra para verlas.</p>
+      <form data-aform="abrir" class="stack mt20" style="gap:14px" novalidate>
+        <label class="field"><span>Contraseña maestra</span>${passInput('p', '', 'current-password')}<em class="err">La contraseña no es correcta.</em></label>
+        <button class="btn primary" type="submit">${icon('unlock')} Desbloquear</button>
+      </form>
+      <p class="small mt20"><a href="#" data-act="olvide-maestra">¿Te olvidaste la contraseña?</a></p></div></div>`;
+  const lista = clientesOrdenados();
+  return head + `
+  <div class="note pri" style="margin-bottom:18px">${icon('unlock')}<div>Desbloqueadas. Se bloquean solas después de ${BOV_MINUTOS} minutos sin uso. Las claves no aparecen nunca en los resúmenes ni se muestran sin que toques el ojo.</div></div>
+  ${lista.length ? `<div class="table-card"><table class="tabla"><thead><tr><th>Cliente</th><th>Clave actual</th><th>Clave anterior</th><th class="r"></th></tr></thead><tbody>
+  ${lista.map(c => `<tr>
+    <td class="td-main"><div class="who">${avatar(c)}<div><a class="cli-name" href="#clientes/${c.id}" style="color:var(--text)">${esc(c.nombre)}</a><div class="cli-sub num">CUIT ${esc(c.cuit)} <button class="btn ghost sm icon" data-act="copiar-cuit" data-id="${c.id}" title="Copiar CUIT" aria-label="Copiar CUIT" style="width:26px;height:26px">${icon('copy','sm')}</button></div></div></div></td>
+    <td data-label="Clave actual">${celdaClave(c, 0)}</td>
+    <td data-label="Clave anterior">${celdaClave(c, 1)}</td>
+    <td class="td-actions"><div class="row"><button class="btn sm ${clavesDe(c.id).length ? '' : 'primary'}" data-act="nueva-clave" data-id="${c.id}">${icon('key','sm')} ${clavesDe(c.id).length ? 'Cambiar clave' : 'Cargar clave'}</button></div></td></tr>`).join('')}
+  </tbody></table></div>` : `<div class="card">${emptyBox('users', 'Todavía no hay clientes.')}</div>`}
+  <div class="card mt20"><div class="card-head"><div><h2>Contraseña maestra</h2><p class="small muted">Cambiala cuando quieras. Las claves guardadas se vuelven a cifrar con la nueva.</p></div></div><div class="card-body">
+    <form data-aform="cambiar-maestra" class="form-grid" novalidate>
+      <label class="field"><span>Nueva contraseña maestra</span>${passInput('p1', 'Al menos 8 caracteres', 'new-password')}</label>
+      <label class="field"><span>Repetila</span>${passInput('p2', '', 'new-password')}</label>
+      <div class="full"><button class="btn" type="submit">${icon('check')} Cambiar contraseña maestra</button></div>
+    </form></div></div>`;
+}
+function modalNuevaClave(id){
+  const c = getCliente(id); if (!c || !BOV) return;
+  const ks = clavesDe(id);
+  openModal({title: ks.length ? 'Cambiar clave fiscal' : 'Cargar clave fiscal', size:'sm', body:`
+    <div class="who" style="margin-bottom:16px">${avatar(c)}<div><div class="cli-name">${esc(c.nombre)}</div><div class="small muted num">CUIT ${esc(c.cuit)}</div></div></div>
+    <form id="f-clave" class="stack" style="gap:14px" novalidate>
+      <label class="field" data-f="clave"><span>${ks.length ? 'Clave nueva' : 'Clave fiscal'}</span>${passInput('clave')}<em class="err">Ingresá la clave.</em></label>
+      <label class="field"><span>Fecha del cambio</span><input type="date" name="fecha" value="${iso(hoy())}"></label>
+      ${ks.length ? `<p class="small muted">La clave actual (vigente desde el ${fmtFecha(ks[0].fecha)}) pasa a ser la anterior${ks[1] ? ', y la anterior a esa se borra' : ''}.</p>
+      <label class="switch"><input type="checkbox" name="corregir"> Solo corregir la clave actual (por un error al cargarla)</label>` : ''}
+    </form>`, footer:`<button class="btn" data-act="close-modal">Cancelar</button><button class="btn primary" type="submit" form="f-clave">${icon('check')} Guardar</button>`,
+    onMount(m){
+      const f = $('#f-clave', m);
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        const clave = f.clave.value; const fld = f.querySelector('[data-f=clave]');
+        if (!clave.trim()){ fld.classList.add('invalid'); f.clave.focus(); return; }
+        if (!BOV){ closeModal(); toast('Las claves se bloquearon. Desbloquealas de nuevo.', 'lock'); return; }
+        const lista = clavesDe(id).slice();
+        const nueva = {clave, fecha: f.fecha.value || iso(hoy())};
+        if (f.corregir && f.corregir.checked) lista[0] = nueva;
+        else { if (lista[0] && lista[0].clave === clave){ fld.querySelector('.err').textContent = 'Es igual a la clave actual.'; fld.classList.add('invalid'); return; } lista.unshift(nueva); }
+        BOV.data[id] = lista.slice(0, 2);
+        await guardarBoveda(); closeModal(); toast('Clave guardada'); render();
+      });
+    }});
+}
+const AFORMS = {
+  crear: async f => {
+    const a = f.p1.value, b = f.p2.value;
+    if (a.length < 8) return toast('La contraseña tiene que tener al menos 8 caracteres', 'alert');
+    if (a !== b) return toast('Las dos contraseñas no coinciden', 'alert');
+    await crearBoveda(a); toast('Listo: ya podés guardar claves'); render();
+  },
+  abrir: async f => {
+    const ok = await abrirBoveda(f.p.value);
+    if (!ok){ const fld = f.querySelector('.field'); fld.classList.add('invalid'); f.p.select(); return; }
+    toast('Claves desbloqueadas', 'unlock'); render();
+  },
+  'cambiar-maestra': async f => {
+    const a = f.p1.value, b = f.p2.value;
+    if (!BOV) return;
+    if (a.length < 8) return toast('La contraseña tiene que tener al menos 8 caracteres', 'alert');
+    if (a !== b) return toast('Las dos contraseñas no coinciden', 'alert');
+    await crearBoveda(a, BOV.data); toast('Contraseña maestra cambiada'); render();
+  },
+};
+const ocultarTimers = {};
+const ACCIONES_CLAVES = {
+  'bloquear': () => { bloquearBoveda(); toast('Claves bloqueadas', 'lock'); },
+  'toggle-pass': el => { const inp = el.parentElement.querySelector('input'); const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password'; el.innerHTML = icon(ver ? 'eyeoff' : 'eye', 'sm'); inp.focus(); },
+  'ver-clave': el => {
+    const k = clavesDe(el.dataset.id)[+el.dataset.i]; if (!k) return;
+    const span = el.parentElement.querySelector('.clave-txt'); const key = el.dataset.id + '|' + el.dataset.i;
+    const mostrando = span.textContent !== MASK;
+    clearTimeout(ocultarTimers[key]);
+    if (mostrando){ span.textContent = MASK; el.innerHTML = icon('eye','sm'); return; }
+    span.textContent = k.clave; el.innerHTML = icon('eyeoff','sm');
+    ocultarTimers[key] = setTimeout(() => { if (span.isConnected){ span.textContent = MASK; el.innerHTML = icon('eye','sm'); } }, 20000);
+  },
+  'copiar-clave': async el => {
+    const k = clavesDe(el.dataset.id)[+el.dataset.i]; if (!k) return;
+    try { await navigator.clipboard.writeText(k.clave); toast('Clave copiada'); } catch { toast('No se pudo copiar. Tocá el ojo para verla.', 'alert'); }
+  },
+  'copiar-cuit': async el => {
+    const c = getCliente(el.dataset.id); const d = c.cuit.replace(/\D/g, '');
+    try { await navigator.clipboard.writeText(d); toast('CUIT copiado (sin guiones)'); } catch { toast('No se pudo copiar', 'alert'); }
+  },
+  'nueva-clave': el => modalNuevaClave(el.dataset.id),
+  'olvide-maestra': async () => {
+    if (!await confirmar('Sin la contraseña maestra no hay forma de ver las claves guardadas. Podés <b>borrar todas las claves</b> y crear una contraseña nueva; después vas a tener que cargarlas otra vez. El resto de los datos no se toca.', {ok:'Borrar claves', peligro:true, titulo:'Olvidé la contraseña'})) return;
+    S.boveda = null; bloquearBoveda(false); guardar(); toast('Claves borradas'); render();
+  },
+};
+
+/* =========================================================
    Router y render
    ========================================================= */
 const NAV = [
@@ -1301,6 +1510,7 @@ const NAV = [
   {r:'facturacion', l:'Facturación', i:'chart', c:'#2b8fc7'},
   {r:'vencimientos', l:'Vencimientos', i:'calendar', c:'#8a5cd1'},
   {r:'honorarios', l:'Honorarios', i:'wallet', c:'#d0851a'},
+  {r:'claves', l:'Claves ARCA', i:'key', c:'#c0397a'},
   {r:'resumen', l:'Resumen', i:'file', c:'#e0645a'},
   {r:'config', l:'Configuración', i:'settings', c:'#64748b'},
 ];
@@ -1317,6 +1527,7 @@ function render(){
     case 'honorarios': html = pageHonorarios(); break;
     case 'resumen': html = pageResumen(id); break;
     case 'config': html = pageConfig(); break;
+    case 'claves': html = pageClaves(); break;
     default: html = pageInicio();
   }
   $('#view').innerHTML = html;
@@ -1332,7 +1543,7 @@ function navInit(){
   $('#nav-side').innerHTML = NAV.map(n => `<a href="#${n.r}" data-r="${n.r}" style="--c:${n.c}"><span class="ni">${icon(n.i)}</span><span>${n.l}</span></a>`).join('');
   $('#nav-bottom').innerHTML = NAV.slice(0, 5).map(n => `<a href="#${n.r}" data-r="${n.r}" style="--c:${n.c}">${icon(n.i)}<span>${n.l}</span></a>`).join('');
   $$('.topbar a.tb').forEach(a => a.style.setProperty('--c', NAV.find(n => n.r === a.dataset.r).c));
-  $('.topbar a[data-r=resumen]').innerHTML = icon('file'); $('.topbar a[data-r=config]').innerHTML = icon('settings');
+  $('.topbar a[data-r=resumen]').innerHTML = icon('file'); $('.topbar a[data-r=claves]').innerHTML = icon('key'); $('.topbar a[data-r=config]').innerHTML = icon('settings');
 }
 
 /* =========================================================
@@ -1379,8 +1590,8 @@ const ACTIONS = {
   },
   'cargar-ejemplos': () => { const prev = S; const tmp = estadoVacio(); sembrar(tmp); S = prev; S.clientes.push(...tmp.clientes); Object.assign(S.facturacion, tmp.facturacion); Object.assign(S.hechos, tmp.hechos); Object.assign(S.pagos, tmp.pagos); guardar(); toast('Ejemplos cargados'); render(); },
   'borrar-todo': async () => {
-    if (!await confirmar('Se van a borrar <b>todos</b> los clientes, la facturación, los vencimientos y los honorarios. Tu configuración se mantiene. Te recomendamos exportar un respaldo antes. Esto no se puede deshacer.', {ok:'Borrar todo', peligro:true})) return;
-    const cfg = S.config; S = estadoVacio(); S.config = cfg; guardar(); toast('Datos borrados'); render();
+    if (!await confirmar('Se van a borrar <b>todos</b> los clientes, la facturación, los vencimientos, los honorarios y las claves de ARCA. Tu configuración se mantiene. Te recomendamos exportar un respaldo antes. Esto no se puede deshacer.', {ok:'Borrar todo', peligro:true})) return;
+    const cfg = S.config; S = estadoVacio(); S.config = cfg; bloquearBoveda(false); guardar(); toast('Datos borrados'); render();
   },
   'topes-ejemplo': async () => { if (!await confirmar(`Se van a reemplazar los topes actuales por la tabla de ARCA vigente desde el ${TOPES_VIGENCIA}.`, {ok:'Reemplazar', titulo:'Restaurar tabla de ARCA'})) return; S.config.topes = defaultConfig().topes; S.config.topesEjemplo = false; S.config.topesVigencia = TOPES_VIGENCIA; guardar(); render(); toast('Tabla de ARCA restaurada'); },
   'plantillas-default': () => { S.config.plantillas = defaultConfig().plantillas; guardar(); render(); toast('Mensajes restaurados'); },
@@ -1402,6 +1613,7 @@ const FORMS = {
 };
 
 document.addEventListener('click', e => {
+  if (BOV) tocarBoveda();
   const a = e.target.closest('[data-act]');
   if (a && !a.disabled){ e.preventDefault(); ACTIONS[a.dataset.act] && ACTIONS[a.dataset.act](a, e); return; }
   const vf = e.target.closest('[data-venc-filtro]'); if (vf){ UI.vencFiltro = vf.dataset.vencFiltro; UI.vencView = 'lista'; }
@@ -1427,6 +1639,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.fact){ e.preventDefault(); const ins = $$('[data-fact]'); const i = ins.indexOf(e.target); (ins[i + 1] || e.target).focus(); e.target.blur && i === ins.length - 1 && e.target.blur(); } });
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.fact) setTimeout(() => e.target.select(), 0); });
+document.addEventListener('submit', async e => {
+  const af = e.target; if (!af.dataset.aform) return;
+  e.preventDefault(); const btn = af.querySelector('button[type=submit],button:not([type])');
+  if (btn){ btn.disabled = true; }
+  try { await AFORMS[af.dataset.aform](af); } finally { if (btn && btn.isConnected) btn.disabled = false; }
+});
 document.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset.form) return;
   e.preventDefault(); const msg = FORMS[f.dataset.form](f);
@@ -1438,14 +1656,15 @@ $('#file-import').addEventListener('change', async e => {
     const data = JSON.parse(await file.text());
     if (!data || !Array.isArray(data.clientes) || !data.config) throw new Error('formato');
     if (!await confirmar(`El respaldo tiene <b>${data.clientes.length} clientes</b>. Se van a reemplazar todos los datos actuales por los del archivo.`, {ok:'Importar', titulo:'Importar respaldo'})) return;
-    S = normalizar(data); guardar(); toast('Respaldo importado'); location.hash = '#inicio'; render();
+    S = normalizar(data); bloquearBoveda(false); guardar(); toast('Respaldo importado'); location.hash = '#inicio'; render();
   } catch (err){ toast('El archivo no es un respaldo válido de Mi Contadorita', 'alert'); }
 });
 window.addEventListener('hashchange', () => { closeModalSilencioso(); render(); });
 function closeModalSilencioso(){ if ($('#modal-root').innerHTML){ modalOnClose = null; $('#modal-root').innerHTML = ''; } }
-window.addEventListener('storage', e => { if (e.key === STORE_KEY){ S = cargar(); render(); } });
+window.addEventListener('storage', e => { if (e.key === STORE_KEY){ const antes = S.boveda && S.boveda.salt; S = cargar(); if (!S.boveda || S.boveda.salt !== antes) bloquearBoveda(false); render(); } });
 
 /* Inicio */
+Object.assign(ACTIONS, ACCIONES_CLAVES);
 S = cargar(); guardar(); navInit(); render();
 </script>
 </body>
