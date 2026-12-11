@@ -1,0 +1,11 @@
+rules_version = '2';
+// Reglas de seguridad de Mi Contadorita.
+// Cada usuario solo puede leer y escribir sus propios datos (usuarios/{su uid}/...).
+// Nadie más, ni siquiera otro usuario logueado, puede ver los datos de otro.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
