@@ -136,7 +136,7 @@ export function Ficha(){
 function FormCliente({c, tipoInicial, close}){
   const {D, guardarCliente} = useData(); const {toast, confirmar} = useUI(); const nav = useNavigate();
   const nuevo = !c;
-  const base = c || {tipo: tipoInicial || 'mensual', actividad: 'servicios', categoria: 'A', provincia: 'Ciudad Autónoma de Buenos Aires', honorario: ''};
+  const base = c || {tipo: tipoInicial || 'mensual', actividad: 'servicios', categoria: 'A', provincia: 'Santiago del Estero', honorario: ''};
   const [tipo, setTipo] = useState(base.tipo || 'mensual');
   const [cuit, setCuit] = useState(base.cuit || '');
   const [err, setErr] = useState({});
